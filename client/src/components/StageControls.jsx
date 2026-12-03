@@ -6,11 +6,28 @@ const emojis = ['👏', '🔥', '❤️', '🤔', '💡']
 
 export function FounderInput({ stage, connected, send }) {
   const [text, setText] = useState('')
+  const [listening, setListening] = useState(false)
   const action = useAction((error) => error.message)
   const needsPitch = stage.phase === 'QNA' && !stage.question && !stage.transcript.length
   const needsAnswer = stage.phase === 'QNA' && Boolean(stage.question)
+  const Speech = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
 
   if (!needsPitch && !needsAnswer) return null
+
+  function toggleVoice() {
+    if (!Speech || listening) return
+    const recognition = new Speech()
+    recognition.lang = 'en-IN'
+    recognition.interimResults = false
+    recognition.onresult = (event) => {
+      const spoken = Array.from(event.results).map((r) => r[0].transcript).join(' ')
+      setText((prev) => (prev ? prev + ' ' + spoken : spoken))
+    }
+    recognition.onend = () => setListening(false)
+    recognition.onerror = () => setListening(false)
+    setListening(true)
+    recognition.start()
+  }
 
   function submit(event) {
     event.preventDefault()
@@ -38,9 +55,16 @@ export function FounderInput({ stage, connected, send }) {
         />
       </label>
       <ActionError action={action} />
-      <button className="button primary" disabled={!connected || Boolean(stage.pausedAt) || action.busy || !text.trim()}>
-        {action.busy ? 'Sending…' : needsAnswer ? 'Submit answer' : 'Start AI Q&A'}
-      </button>
+      <div className="actions">
+        <button className="button primary" disabled={!connected || Boolean(stage.pausedAt) || action.busy || !text.trim()}>
+          {action.busy ? 'Sending…' : needsAnswer ? 'Submit answer' : 'Start AI Q&A'}
+        </button>
+        {Speech && (
+          <button type="button" className="button secondary small" disabled={!connected || Boolean(stage.pausedAt) || action.busy || listening} onClick={toggleVoice}>
+            {listening ? 'Listening…' : 'Speak (Mic)'}
+          </button>
+        )}
+      </div>
     </form>
   )
 }

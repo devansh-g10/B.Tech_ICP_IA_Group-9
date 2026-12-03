@@ -1,11 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
-import { CalendarDays, BriefcaseBusiness, Mic, LayoutDashboard } from 'lucide-react'
+import { CalendarDays, BriefcaseBusiness, Mic, LayoutDashboard, Bot, Coins } from 'lucide-react'
 
 const links = {
   founder: [['My startups', '/startups', BriefcaseBusiness], ['My pitches', '/pitches', Mic]],
   host: [['My events', '/events', CalendarDays]],
-  admin: [],
+  admin: [['Persona editor', '/admin/sharks', Bot], ['Token & costs', '/admin/costs', Coins]],
 }
 
 export function DashboardLayout() {

@@ -52,17 +52,26 @@ function PracticeForm({ sharks, startups }) {
   return (
     <form className="arena-form" onSubmit={(event) => {
       event.preventDefault()
-      const startup = new FormData(event.currentTarget).get('startup')
+      const form = new FormData(event.currentTarget)
+      const startup = form.get('startup')
+      const difficulty = form.get('difficulty') || 'standard'
       action.run(async () => {
-        const { data } = await api.post('/pitches/practice', { startup, panel: panelPayload(panel) })
+        const { data } = await api.post('/pitches/practice', { startup, difficulty, panel: panelPayload(panel) })
         toast.success('Practice lobby created.')
         navigate('/pitches/' + data.data._id)
       })
     }}>
       <p className="muted">Practice uses its own simulated shark budgets. Only you can open this lobby.</p>
-      <label>Confirmed startup<select name="startup" defaultValue={selected?.id ?? ''} required disabled={action.busy}>
-        <option value="">Select a startup</option>{startups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
+      <div className="arena-field-grid">
+        <label>Confirmed startup<select name="startup" defaultValue={selected?.id ?? ''} required disabled={action.busy}>
+          <option value="">Select a startup</option>{startups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+        <label>Panel difficulty<select name="difficulty" defaultValue="standard" disabled={action.busy}>
+          <option value="friendly">Friendly — supportive angel hints</option>
+          <option value="standard">Standard — realistic Shark Tank grill</option>
+          <option value="brutal">Brutal — strict margins &lt; 6x multiples</option>
+        </select></label>
+      </div>
       <SharkPanelForm sharks={sharks} panel={panel} onChange={setPanel} disabled={action.busy} />
       <ActionError action={action} />
       <button className="button primary" disabled={action.busy}>{action.busy ? 'Creating lobby…' : 'Create practice lobby'}</button>
@@ -119,12 +128,18 @@ export function PitchLobby({ audience = false }) {
         return <>
           <PageHeading eyebrow={pitch.mode === 'practice' ? 'Practice pitch' : 'Pitch lobby'} title={pitch.startupName || 'Startup pitch'}>
             <ArenaLink to={(audience ? '/join/pitches/' : '/pitches/') + pitchId + '/stage'} primary>Open live stage</ArenaLink>
+            {!audience && ['DEAL', 'NO_DEAL', 'CLOSED'].includes(pitch.phase) && (
+              <ArenaLink to={'/pitches/' + pitchId + '/scorecard'}>Scorecard</ArenaLink>
+            )}
             <button className="button secondary" disabled={action.busy} onClick={state.refresh}>Refresh phase</button>
             <ArenaLink to={back}>{audience ? 'Audience lobby' : user?.role === 'host' ? 'Event details' : 'My pitches'}</ArenaLink>
           </PageHeading>
           <div className="arena-message pitch-phase">
             <h2>Current phase</h2>
-            <StatusTag positive={pitch.phase === 'PITCH'}>{labels[pitch.phase]}</StatusTag>
+            <div className="actions">
+              <StatusTag positive={pitch.phase === 'PITCH'}>{labels[pitch.phase]}</StatusTag>
+              {pitch.mode === 'practice' && pitch.difficulty && <StatusTag>{pitch.difficulty} mode</StatusTag>}
+            </div>
             {pitch.scheduledAt && <p>Scheduled {formatDate(pitch.scheduledAt)}</p>}
             {pitch.deadlineAt && <p>Phase deadline {formatDate(pitch.deadlineAt)}</p>}
             {!audience && pitch.finalOutcome && <p>Final outcome · {labels[pitch.finalOutcome.type]}</p>}

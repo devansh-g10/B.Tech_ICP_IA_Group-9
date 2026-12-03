@@ -45,7 +45,7 @@ export function SiteLayout() {
       <main id="main" tabIndex={-1}><Outlet /></main>
       <footer className="shell footer">
         <span>Shark Tank Arena</span>
-        <span>Fictional investors. Simulated investments.</span>
+        <span>Educational simulation. Not investment advice. Sharks are fictional AI characters.</span>
       </footer>
     </>
   )

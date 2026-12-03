@@ -16,8 +16,18 @@ function StageScreen({ pitchId, audience }) {
   const { user } = useAuth()
   const role = audience ? 'audience' : user?.role
   const live = useLiveStage(pitchId, audience)
+  const [voiceOn, setVoiceOn] = useState(false)
   const [clock, setClock] = useState({ now: Date.now(), offset: 0 })
   const serverTime = live.stage?.serverTime
+  const lastSpeakerText = live.stage?.question ? `${live.stage.question.shark}:${live.stage.question.text}` : ''
+  useEffect(() => {
+    if (!voiceOn || !lastSpeakerText || typeof window === 'undefined' || !window.speechSynthesis) return
+    const [speaker, ...rest] = lastSpeakerText.split(':')
+    const utterance = new SpeechSynthesisUtterance(rest.join(':'))
+    utterance.pitch = { Vikram: 0.85, Kabir: 0.9, Arjun: 0.95, Meher: 1.15, Naina: 1.2 }[speaker] ?? 1
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(utterance)
+  }, [voiceOn, lastSpeakerText])
   useEffect(() => {
     if (!serverTime) return
     setClock({ now: Date.now(), offset: new Date(serverTime).getTime() - Date.now() })
@@ -30,7 +40,12 @@ function StageScreen({ pitchId, audience }) {
   const back = (audience ? '/join/pitches/' : '/pitches/') + pitchId
   if (!stage) return <div className="shell arena-page public-arena-page">
     <p role="status">{live.error || 'Connecting to the live arena…'}</p>
-    <ArenaLink to={back}>Back to pitch lobby</ArenaLink>
+    <div className="actions">
+      <ArenaLink to={back}>Back to pitch lobby</ArenaLink>
+      {role !== 'audience' && ['DEAL', 'NO_DEAL', 'CLOSED'].includes(stage.phase) && (
+        <ArenaLink to={'/pitches/' + pitchId + '/scorecard'} primary>View scorecard</ArenaLink>
+      )}
+    </div>
   </div>
 
   const now = new Date(stage.pausedAt ?? clock.now + clock.offset).getTime()
@@ -40,13 +55,18 @@ function StageScreen({ pitchId, audience }) {
   return <div className="shell live-stage public-arena-page">
     <header className="stage-masthead">
       <div>
-        <p className="eyeline">{stage.demo ? 'Scripted demo mode' : stage.mode === 'practice' ? 'Practice arena' : 'Live investment arena'}</p>
+        <p className="eyeline">
+          {stage.demo ? 'Scripted demo mode' : stage.mode === 'practice' ? `Practice arena · ${stage.difficulty ?? 'standard'}` : 'Live investment arena'}
+        </p>
         <h1>{stage.title || 'Startup pitch'}</h1>
       </div>
       <div className="stage-metrics">
         <span><Radio size={16} aria-hidden /> {live.connected ? labels[stage.phase] : 'Disconnected'}</span>
         <span><Timer size={16} aria-hidden /> {displayTime}{stage.pausedAt ? ' · Paused' : ''}</span>
         {stage.mode === 'live' && <span><UsersRound size={16} aria-hidden /> {stage.audienceCount ?? 0} watching</span>}
+        <button type="button" className="button secondary small" onClick={() => setVoiceOn((v) => !v)}>
+          {voiceOn ? 'Voice: On' : 'Voice: Off'}
+        </button>
       </div>
     </header>
     {live.error && <p className="form-error" role="alert">{live.error}</p>}
@@ -66,10 +86,19 @@ function StageScreen({ pitchId, audience }) {
       })}
     </section>
     <AnimatePresence>
-      {stage.outcome && <motion.section className={stage.outcome.type === 'DEAL' ? 'stage-outcome stage-deal' : 'stage-outcome'}
-        initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} key={stage.outcome.type}>
-        <span className="eyeline">Final outcome</span><h2>{labels[stage.outcome.type]}</h2>
-      </motion.section>}
+      {stage.outcome && (() => {
+        const dealOffer = stage.outcome.offer ? stage.offers.find((o) => o._id === stage.outcome.offer) : null
+        return <motion.section className={stage.outcome.type === 'DEAL' ? 'stage-outcome stage-deal' : 'stage-outcome'}
+          initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} key={stage.outcome.type}>
+          <span className="eyeline">Final outcome</span><h2>{labels[stage.outcome.type]}</h2>
+          {dealOffer && (
+            <p className="muted">
+              {dealOffer.amount.toLocaleString()} for {dealOffer.equity}% equity
+              {dealOffer.calculations?.postMoney ? ` · Post-money ${dealOffer.calculations.postMoney.toLocaleString()}` : ''}
+            </p>
+          )}
+        </motion.section>
+      })()}
       {live.reaction && <motion.div key={live.reaction.id} className="stage-reaction" aria-hidden="true"
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: [0, 1, 0], y: -50 }} transition={{ duration: 1.4 }}>
         {live.reaction.emoji}
@@ -98,7 +127,12 @@ function StageScreen({ pitchId, audience }) {
         <LiveVoting {...deck} />
       </div>
     </div>
-    <ArenaLink to={back}>Back to pitch lobby</ArenaLink>
+    <div className="actions">
+      <ArenaLink to={back}>Back to pitch lobby</ArenaLink>
+      {role !== 'audience' && ['DEAL', 'NO_DEAL', 'CLOSED'].includes(stage.phase) && (
+        <ArenaLink to={'/pitches/' + pitchId + '/scorecard'} primary>View scorecard</ArenaLink>
+      )}
+    </div>
   </div>
 }
 

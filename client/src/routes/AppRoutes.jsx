@@ -12,6 +12,9 @@ import { StatusPage } from '../pages/StatusPage.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 
 const LiveStage = lazy(() => import('../pages/LiveStage.jsx'))
+const Scorecard = lazy(() => import('../pages/Scorecard.jsx'))
+const AdminSharks = lazy(() => import('../pages/Admin.jsx').then((page) => ({ default: page.AdminSharks })))
+const AdminCosts = lazy(() => import('../pages/Admin.jsx').then((page) => ({ default: page.AdminCosts })))
 const EventDetails = lazy(() => import('../pages/Events.jsx').then((page) => ({ default: page.EventDetails })))
 const EventEditor = lazy(() => import('../pages/Events.jsx').then((page) => ({ default: page.EventEditor })))
 const HostEvents = lazy(() => import('../pages/Events.jsx').then((page) => ({ default: page.HostEvents })))
@@ -70,12 +73,15 @@ export function AppRoutes() {
           <Route element={<RequireRole roles={['founder', 'host']} />}>
             <Route element={<DashboardLayout />}>
               <Route path="pitches/:pitchId" element={<PitchLobby />} />
+              <Route path="pitches/:pitchId/scorecard" element={<Scorecard />} />
             </Route>
             <Route path="pitches/:pitchId/stage" element={<LiveStage />} />
           </Route>
           <Route element={<RequireRole roles={['admin']} />}>
             <Route element={<DashboardLayout />}>
               <Route path="dashboard/admin" element={<Dashboard role="admin" />} />
+              <Route path="admin/sharks" element={<AdminSharks />} />
+              <Route path="admin/costs" element={<AdminCosts />} />
             </Route>
           </Route>
           <Route path="*" element={<StatusPage title="Page not found" message="This arena page may have moved or been removed." />} />

@@ -111,6 +111,7 @@ export function EventDetails() {
   const { eventId } = useParams()
   const path = base + '/' + eventId
   const state = useResource(path)
+  const leaderboard = useResource(path + '/leaderboard')
   const action = useAction()
   return (
     <section className="arena-page">
@@ -153,6 +154,21 @@ export function EventDetails() {
           </div>
           <PitchQueue title="Upcoming and in progress" pitches={pitches.filter((pitch) => !completed(pitch))} event={event} empty="No upcoming or active pitches." />
           <PitchQueue title="Completed pitches" pitches={pitches.filter(completed)} event={event} empty="No completed pitches yet." />
+          {leaderboard.data?.entries?.length > 0 && (
+            <section className="arena-section">
+              <h2>Deal leaderboard</h2>
+              <ul className="arena-list">
+                {leaderboard.data.entries.map((entry, idx) => (
+                  <li key={entry.pitchId}>
+                    <span><strong>#{idx + 1} {entry.startupName}</strong> · {entry.outcome}</span>
+                    <span className="muted">
+                      {entry.valuation > 0 ? `Valuation ${entry.valuation.toLocaleString()} (${entry.equity}%)` : 'No deal'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       }}</Resource>
     </section>

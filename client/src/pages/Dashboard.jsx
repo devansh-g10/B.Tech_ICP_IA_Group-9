@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Plus, BriefcaseBusiness, Mic, Radio, ShieldCheck } from 'lucide-react'
 import { useResource } from '../hooks/useResource.js'
 import { Resource, StatusTag, formatDate } from '../components/ArenaUI.jsx'
@@ -34,12 +34,15 @@ export function Dashboard({ role }) {
   return <section className="dashboard">
     <header className="workspace-hero"><div className="dashboard-icon"><Icon aria-hidden="true" /></div>
       <h1>{founder ? 'Founder' : admin ? 'Admin' : 'Host'} dashboard</h1>
-      {!admin && <div className="actions">
+      {admin ? <div className="actions">
+        <Link to="/admin/sharks" className="button primary">Persona editor</Link>
+        <Link to="/admin/costs" className="button secondary">Token &amp; costs</Link>
+      </div> : <div className="actions">
         <Link to={base + '/new'} className="button primary"><Plus />{founder ? 'Create startup' : 'Create event'}</Link>
         <Link to={founder ? '/pitches' : base} className="button secondary"><ListIcon />{founder ? 'My pitches' : 'My events'}</Link>
       </div>}
     </header>
-    {admin ? <p className="arena-message muted">Admin tools are not available yet.</p> : <section className="dashboard-records">
+    {admin ? <p className="arena-message muted">Configure fictional investor personas, test prompts in the sandbox, and monitor AI token usage.</p> : <section className="dashboard-records">
       <h2>{founder ? 'Your startups' : 'Event schedule'}</h2>
       <Resource state={state} label={founder ? 'Loading startups…' : 'Loading events…'}>{records => {
         if (!records.length) return <p className="arena-message muted">{founder ? 'Create your first startup to prepare a deck for the panel.' : 'Create your first event to schedule founder pitches.'}</p>
