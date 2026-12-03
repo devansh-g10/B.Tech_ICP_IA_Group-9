@@ -40,7 +40,8 @@ export const eventDetails = z.strictObject({
 export const eventStatus = z.strictObject({ status: z.enum(['live', 'ended']) })
 export const schedulePitch = z.strictObject({ startup: id, scheduledAt: date })
 export const reschedulePitch = z.strictObject({ scheduledAt: date })
-export const practicePitch = z.strictObject({ startup: id, panel })
+export const difficulties = ['friendly', 'standard', 'brutal']
+export const practicePitch = z.strictObject({ startup: id, panel, difficulty: z.enum(difficulties).default('standard') })
 export const phases = ['LOBBY', 'PITCH', 'QNA', 'OFFERS', 'NEGOTIATION', 'DEAL', 'NO_DEAL', 'CLOSED']
 export const transitionPitch = z.strictObject({ expectedPhase: z.enum(phases), phase: z.enum(phases) })
 

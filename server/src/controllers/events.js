@@ -96,6 +96,24 @@ export function eventControllers(env) {
       if (!pitch) throw new ApiError(404, 'LOBBY_NOT_FOUND', 'Scheduled lobby not found.')
       return send(res, null)
     },
+    leaderboard: async (req, res) => {
+      const event = await ownedEvent(req.user, req.params.eventId)
+      const pitches = await Pitch.find({ event: event.id, phase: { $in: ['DEAL', 'NO_DEAL', 'CLOSED'] } })
+        .select('startupName phase offers finalOutcome').lean()
+      const board = pitches.map((pitch) => {
+        const offer = pitch.finalOutcome?.offer ? pitch.offers.find((o) => String(o._id) === String(pitch.finalOutcome.offer)) : null
+        const valuation = offer && offer.equity > 0 ? Math.round(offer.amount / (offer.equity / 100)) : 0
+        return {
+          pitchId: String(pitch._id),
+          startupName: pitch.startupName ?? 'Startup pitch',
+          outcome: pitch.finalOutcome?.type ?? pitch.phase,
+          amount: offer?.amount ?? 0,
+          equity: offer?.equity ?? 0,
+          valuation,
+        }
+      }).sort((a, b) => b.valuation - a.valuation || b.amount - a.amount)
+      return send(res, { eventTitle: event.title, entries: board })
+    },
   }
 }
 

@@ -136,7 +136,7 @@ export function createStage(env, selectEngine) {
     const polls = pitch.event ? await Poll.find({ pitch: pitch.id }).select('+votes').sort('-createdAt').limit(12) : []
     return {
       id: pitch.id, eventId: pitch.event?.toString() ?? null, title: pitch.startupName, phase: pitch.phase,
-      mode: pitch.mode, demo: Boolean(pitch.demo), currency,
+      mode: pitch.mode, difficulty: pitch.difficulty ?? 'standard', demo: Boolean(pitch.demo), currency,
       deadlineAt: pitch.deadlineAt, serverTime: new Date(), pausedAt: pitch.pausedAt ?? null,
       reactionsMuted: pitch.reactionsMuted, outcome: pitch.finalOutcome, transcript, offers,
       question: ai.question, speaking: ai.question?.shark ?? null,

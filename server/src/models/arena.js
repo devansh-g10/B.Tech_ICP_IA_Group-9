@@ -78,6 +78,7 @@ const pitchSchema = new Schema({
   offerCurrency: nullableText(3),
   event: ref('Event', false),
   mode: { type: String, enum: ['live', 'practice'], default: 'live' },
+  difficulty: { type: String, enum: ['friendly', 'standard', 'brutal'], default: 'standard' },
   panel: { type: [panelSchema], default: [] },
   phase: { type: String, enum: phases, default: 'LOBBY' },
   scheduledAt: { type: Date, default: null },

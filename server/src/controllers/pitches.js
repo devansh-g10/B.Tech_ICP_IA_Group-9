@@ -12,12 +12,12 @@ export const pitchControllers = {
     return send(res, pitches)
   },
   createPractice: async (req, res) => {
-    const { startup: id, panel: entries } = req.validated
+    const { startup: id, panel: entries, difficulty } = req.validated
     await ownedStartup(req.user, id)
     const startup = await eligibleStartup(id, req.user.id)
     const panel = await buildPanel(entries)
     const pitch = await Pitch.create({
-      founder: req.user.id, startup: startup.id, startupName: startup.name, mode: 'practice', panel,
+      founder: req.user.id, startup: startup.id, startupName: startup.name, mode: 'practice', difficulty, panel,
     })
     return send(res, pitch, 201)
   },

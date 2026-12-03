@@ -124,7 +124,7 @@ export function createPitchAi(env, generate, { store = createAiStore(env), trace
       return mutate(pitch, async (graph, settings, snapshot) => {
         if (!snapshot.values?.pitchId) {
           await graph.invoke({
-            pitchId: pitch.id, mode: 'qna', founderPitch: text,
+            pitchId: pitch.id, mode: 'qna', difficulty: pitch.difficulty ?? 'standard', founderPitch: text,
             questionLimit: env.AI_QUESTION_LIMIT ?? 10,
           }, settings)
         }
