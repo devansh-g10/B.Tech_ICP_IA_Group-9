@@ -15,13 +15,15 @@ Use cases include classroom entrepreneurship exercises, startup competition prep
 ## Contents
 
 - [Implementation status](#implementation-status)
+- [Features](#features)
 - [Technology stack](#technology-stack)
 - [Architecture](#architecture)
 - [API reference](#api-reference)
 - [Socket.IO protocol](#socketio-protocol)
 - [Database design](#database-design)
 - [Financial rules](#financial-rules)
-- [Getting started](#getting-started)
+- [Installation](#installation)
+- [Usage](#usage)
 - [Deployment](#deployment)
 - [Testing](#testing)
 - [Contributors](#contributors)
@@ -42,6 +44,19 @@ Use cases include classroom entrepreneurship exercises, startup competition prep
 | Scorecards | A basic collection schema exists; scorecard export and admin APIs are absent from the committed router |
 
 Several committed modules import AI helper files that were untracked at audit time. A clean checkout may fail imports until those dependencies are committed. Local successful builds cannot establish clean-clone readiness.
+
+## Features
+
+The following workflows are implemented in the current source. Availability depends on the database and provider configuration described under Installation. The earlier implementation-status audit above remains tied to revision 77e5733.
+
+- Founder and host accounts with role-based dashboards.
+- Startup profiles with revision checks, editable deck extraction and explicit confirmation.
+- Private PDF upload/download and Gemini-assisted business information extraction.
+- Host events with five-investor panels, pitch scheduling and practice pitch setup.
+- AI investor questions, simulated offers and negotiation logic.
+- Scorecard views and PDF export, admin investor tools and counter-offer coaching.
+
+The routes for these workflows are defined in [the arena router](server/src/routes/arena.js). A configured end-to-end run is required to verify provider responses and live interactions.
 
 ## Technology stack
 
@@ -70,7 +85,7 @@ Exact installed versions are pinned by [package-lock.json](package-lock.json).
 
 Solid edges represent the default HTTP application. Dashed edges identify components awaiting integration in this baseline.
 
-~~~mermaid
+```mermaid
 flowchart LR
   B["React browser"] --> R["Express REST API"]
   R --> M["MongoDB"]
@@ -82,7 +97,7 @@ flowchart LR
   A -.-> G
   A -.-> M
   T -.-> M
-~~~
+```
 
 ### Core modules and low-level responsibilities
 
@@ -106,7 +121,7 @@ flowchart LR
 
 The graph controls successive investor calls. It waits for founder input and updates private evaluations for the panel before selecting another turn. Decisions are validated before offers are persisted.
 
-~~~mermaid
+```mermaid
 flowchart TD
   Load["Load confirmed startup and five personas"] --> Moderate["Moderate founder pitch"]
   Moderate --> Check{"Q&A complete?"}
@@ -120,7 +135,7 @@ flowchart TD
   Decide --> Validate["Validate proposed terms"]
   Validate --> Feedback["Prepare feedback"]
   Feedback --> Save["Persist public outcome"]
-~~~
+```
 
 The graph store uses MongoDB checkpoints plus usage, control/lease and evaluation collections. Agent selection and guardrail modules referenced by the graph were untracked during the baseline audit. Token budgets have source-level defaults; their environment options are not all exposed by the active environment parser.
 
@@ -128,7 +143,7 @@ The graph store uses MongoDB checkpoints plus usage, control/lease and evaluatio
 
 The mounted session router hashes passwords with bcrypt, creates a one-hour Session and returns an access token. Its browser cookie contains a signed session ID. Protected dashboard routes resolve that session and check the lowercase role and resource owner.
 
-~~~mermaid
+```mermaid
 sequenceDiagram
   participant B as Browser
   participant A as Session API
@@ -141,13 +156,13 @@ sequenceDiagram
   A->>D: Resolve session and user
   A->>A: Check role and resource ownership
   A-->>B: Data or authorization error
-~~~
+```
 
 The legacy startup/acceptance routes verify an HS256 bearer token with uppercase FOUNDER role. Separate auth services used by the live-stage module expect JWT cookies. These identity formats require reconciliation before browser login can authenticate the live stage.
 
 ### Pitch and negotiation state machine
 
-~~~mermaid
+```mermaid
 stateDiagram-v2
   [*] --> LOBBY
   LOBBY --> PITCH
@@ -160,7 +175,7 @@ stateDiagram-v2
   OFFERS --> DEAL: Transactional acceptance
   DEAL --> CLOSED
   NO_DEAL --> CLOSED
-~~~
+```
 
 The ordinary transition map requires a valid offer for negotiation and exactly one accepted offer for DEAL. The negotiation service can settle a valid offer directly from OFFERS. It checks ownership, version, expiry, pause state, currency and available investor budgets. Acceptance uses a MongoDB transaction and request identity to handle retries. Default phase durations are 5 minutes for PITCH, 10 for QNA, 5 for OFFERS and 10 for NEGOTIATION.
 
@@ -286,7 +301,7 @@ Transcript deltas in the socket publisher are emitted from saved message chunks.
 
 Models live in [models/index.js](server/src/models/index.js) and [models/arena.js](server/src/models/arena.js).
 
-~~~mermaid
+```mermaid
 erDiagram
   USER ||--o{ SESSION : owns
   USER ||--o{ STARTUP : founds
@@ -301,7 +316,7 @@ erDiagram
   EVENT ||--o{ POLL : contains
   PITCH o|--o{ POLL : links
   PITCH ||--o| SCORECARD : summarizes
-~~~
+```
 
 EVENT_PANEL and PITCH_OFFER represent embedded arrays. MongoDB references do not enforce relational foreign keys.
 
@@ -351,7 +366,7 @@ The investment planner defaults to a 51% minimum founder holding, caps revenue m
 
 The active session router and older auth service have different token/cookie contracts. Review both before deploying live connections. Schema presence alone does not prove every controller enforces all intended business rules.
 
-## Getting started
+## Installation
 
 ### Prerequisites
 
@@ -360,29 +375,43 @@ The active session router and older auth service have different token/cookie con
 - Gemini access for real deck extraction.
 - Cloudinary private raw-asset storage for the dashboard upload workflow.
 
-Resolve the missing committed helper dependencies listed under limitations before expecting a fresh checkout to start successfully.
+Run the following from a directory where you want to keep the project.
 
-~~~bash
+```bash
 git clone https://github.com/devansh-g10/B.Tech_ICP_IA_Group-9.git
 cd B.Tech_ICP_IA_Group-9
 npm ci
-~~~
+```
 
 Create environment files without replacing existing configuration.
 
-~~~powershell
+```powershell
 if (-not (Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
 if (-not (Test-Path client/.env)) { Copy-Item client/.env.example client/.env }
-~~~
+```
 
 For POSIX shells use the equivalent commands.
 
-~~~bash
+```bash
 test -f server/.env || cp server/.env.example server/.env
 test -f client/.env || cp client/.env.example client/.env
-~~~
+```
 
 ### Environment
+
+Edit server/.env and set MONGODB_URI to your development database URI, JWT_SECRET to a generated secret, and GEMINI_API_KEY and CLOUDINARY_URL to your own provider configuration. The following credential-free example shows a local database setting. Deal settlement requires this MongoDB instance to support replica-set transactions.
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/shark_tank_arena
+PORT=4000
+CLIENT_ORIGIN=http://localhost:5173
+```
+
+Keep the client development proxy in client/.env aligned with the backend port.
+
+```dotenv
+API_PROXY_TARGET=http://localhost:4000
+```
 
 | Variable | Default or purpose |
 | --- | --- |
@@ -402,9 +431,9 @@ test -f client/.env || cp client/.env.example client/.env
 
 Keep secrets in local environment files or deployment secret storage. Generate a local secret with the following command and store it privately.
 
-~~~bash
+```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-~~~
+```
 
 AI usage and tracing modules contain additional settings, but the active environment parser does not expose all of them. Merely adding an unknown variable to .env will not make it available on the parsed env object.
 
@@ -414,11 +443,11 @@ Set SEED_PASSWORD privately to 12 or more characters, within 72 UTF-8 bytes. The
 
 The committed package has no seed npm script. Run the actual file from the server directory so dotenv loads server/.env.
 
-~~~bash
+```bash
 cd server
 node scripts/seed.js
 cd ..
-~~~
+```
 
 | Role | Seed email |
 | --- | --- |
@@ -428,20 +457,51 @@ cd ..
 
 Passwords are supplied by the operator through SEED_PASSWORD. Production seeding requires the --admin argument and SEED_ADMIN_EMAIL. There is no committed seed:demo script or ChaiCart seed file.
 
-### Development
+## Usage
 
-~~~bash
+Run these commands from the repository root after completing Installation.
+
+### Start the application
+
+```bash
 npm run dev
-~~~
+```
 
 Alternatively, run frontend and backend in separate terminals from the repository root.
 
-~~~bash
+```bash
 npm run dev -w client
 npm run dev -w server
-~~~
+```
 
 The frontend uses http://localhost:5173 and the backend health endpoint is http://localhost:4000/api/v1/health. PowerShell users can substitute npm.cmd for npm.
+
+### Prepare a founder pitch
+
+1. Open http://localhost:5173/register and select Founder, or sign in using a seeded account and your configured seed password.
+2. Open My startups, create a profile and upload a selectable-text PDF of up to 15 MiB.
+3. Analyze the deck, review the suggested values, save edits and confirm the profile.
+4. Open My pitches and set up practice with a confirmed startup and five seeded investors.
+
+### Host an event
+
+1. Sign in as Host and open My events.
+2. Create an event with its schedule and investor panel.
+3. Schedule a confirmed startup, then open the event and pitch lobby.
+
+### Check API availability
+
+After starting the backend, use the appropriate command for your terminal.
+
+```bash
+curl --fail http://localhost:4000/api/v1/health
+```
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:4000/api/v1/health
+```
+
+The health response reports database connectivity. Completing a pitch also requires the relevant authentication, storage and AI configuration.
 
 ## Deployment
 
@@ -458,11 +518,11 @@ A successful static deployment does not establish AI or socket readiness. Resolv
 
 ## Testing
 
-~~~bash
+```bash
 npm run lint
 npm run build
 npm test
-~~~
+```
 
 The server build script checks syntax and imports the application. Vitest includes deck parsing/extraction, phase rules, authorization, financial calculations and negotiation-related suites. Supertest and live suites can bind local test listeners.
 
@@ -472,7 +532,7 @@ This documentation update did not run application servers or claim new applicati
 
 ## Repository map
 
-~~~text
+```text
 client/
   src/
     assets/          Investor artwork
@@ -500,7 +560,7 @@ server/
   tests/             Unit and integration suites
 docs/                Reserved documentation directory
 PROMPTS.md           Recorded development prompts
-~~~
+```
 
 ## Visual assets
 
