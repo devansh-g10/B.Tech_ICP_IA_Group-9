@@ -54,7 +54,7 @@ export function StartupForm({ profile, extracted, action, onSave, cancelTo }) {
                 value={values[name] ?? ''}
                 onChange={(event) => setValues({ ...values, [name]: event.target.value })}
               />
-              {extracted?.[name] != null && <small className="muted">Suggested · {String(extracted[name])}</small>}
+              {extracted?.[name] != null && <small className="suggestion">Deck suggestion · {String(extracted[name])}</small>}
             </label>
           )
         })}
