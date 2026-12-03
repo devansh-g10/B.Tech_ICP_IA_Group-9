@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import mongoose from 'mongoose'
 import { readEnv } from './config/env.js'
@@ -14,6 +15,13 @@ async function start() {
       User.init(), Session.init(), Shark.init(), Startup.init(),
       Event.init(), Pitch.init(), Poll.init(), Scorecard.init(), StageMessage.init(),
     ])
+    if (await Shark.countDocuments() === 0) {
+      const sharks = JSON.parse(await readFile(new URL('./ai/personas/sharks.json', import.meta.url), 'utf8'))
+      for (const shark of sharks) {
+        await Shark.updateOne({ slug: shark.slug }, { $set: shark }, { upsert: true, runValidators: true })
+      }
+      console.log('Seeded ' + sharks.length + ' fictional sharks.')
+    }
   }
   const app = createApp(env)
   const server = createServer(app)

@@ -41,7 +41,8 @@ export const authenticated = createAuthenticated()
 export function sessionRouter(env) {
   const router = Router()
   const authGuard = createAuthenticated(env)
-  const cookie = { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1' }
+  const prod = env.NODE_ENV === 'production'
+  const cookie = { httpOnly: true, secure: prod, sameSite: prod ? 'none' : 'lax', path: '/api/v1' }
   router.post(['/register', '/login'], rateLimit({ limit: 15, windowMs: 600000 }), json({ limit: '4kb' }), async (req, res) => {
     if (!env.JWT_SECRET || mongoose.connection.readyState !== 1) throw new ApiError(503, 'AUTH_UNAVAILABLE', 'Sign-in unavailable.')
     const creating = req.path === '/register'

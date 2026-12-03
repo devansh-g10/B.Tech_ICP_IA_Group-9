@@ -3,7 +3,8 @@ import { accountCookie, audienceCookie } from '../middlewares/auth.js'
 import { send } from '../utils/http.js'
 
 export function authControllers(env) {
-  const cookie = { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1' }
+  const prod = env.NODE_ENV === 'production'
+  const cookie = { httpOnly: true, secure: prod, sameSite: prod ? 'none' : 'strict', path: '/api/v1' }
 
   async function respondWithSession(req, res, user, status) {
     const token = await auth.createSession(user, env.JWT_SECRET)

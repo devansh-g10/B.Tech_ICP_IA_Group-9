@@ -10,7 +10,11 @@ export function useLiveStage(pitchId, audience) {
   const [reaction, setReaction] = useState(null)
 
   useEffect(() => {
-    const socket = io({
+    const socketUrl = import.meta.env.VITE_SOCKET_URL
+      || (typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')
+        ? 'https://b-tech-icp-ia-group-9.onrender.com'
+        : undefined)
+    const socket = io(socketUrl, {
       path: '/api/v1/live/socket.io', auth: { audience }, withCredentials: true, autoConnect: false,
     })
     connection.current = socket
