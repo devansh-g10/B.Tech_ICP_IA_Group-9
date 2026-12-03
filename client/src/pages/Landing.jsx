@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { ArrowUpRight, CalendarDays, Mic, Ticket } from 'lucide-react'
 import panel from '../assets/investor-panel.png'
 import sharks from '../../../server/src/ai/personas/sharks.json'
 import { useAuth } from '../hooks/useAuth.js'
@@ -13,12 +14,13 @@ export function Landing() {
           <div className="hero-copy">
             <p className="eyeline">AI investor pitch battles</p>
             <h1>Enter the<br /><em>arena.</em></h1>
-            <p className="lede">A startup pitch arena for founders, hosts, and audiences. Five fictional AI investors will put your pitch to the test.</p>
+            <p className="lede">Pitch your startup to five fictional AI investors. Defend your numbers, compare offers and negotiate a deal.</p>
             <div className="actions">
               <Link className="button primary" to={user ? '/dashboard/' + user.role : '/register'}>
-                {user ? 'Open dashboard' : 'Create account'}
+                {user ? 'Open dashboard' : 'Pitch as founder'} {user ? <ArrowUpRight /> : <Mic />}
               </Link>
-              <Link className="button secondary" to="/join">Join an event</Link>
+              {!user && <Link className="button secondary" to="/register?role=host"><CalendarDays />Host an event</Link>}
+              <Link className="nav-link hero-join" to="/join"><Ticket />Join with a code</Link>
             </div>
           </div>
           <figure className="panel-art">
@@ -36,7 +38,6 @@ export function Landing() {
             </li>
           ))}
         </ul>
-        <p className="muted phase-note">Build a startup profile, review an AI-assisted deck extraction, or join an event lobby. Face the AI panel in Q&A and review simulated investment proposals.</p>
       </section>
     </>
   )

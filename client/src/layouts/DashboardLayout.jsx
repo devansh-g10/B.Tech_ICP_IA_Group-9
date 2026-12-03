@@ -1,9 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
+import { CalendarDays, BriefcaseBusiness, Mic, LayoutDashboard } from 'lucide-react'
 
 const links = {
-  founder: [['My startups', '/startups'], ['My pitches', '/pitches']],
-  host: [['My events', '/events']],
+  founder: [['My startups', '/startups', BriefcaseBusiness], ['My pitches', '/pitches', Mic]],
+  host: [['My events', '/events', CalendarDays]],
   admin: [],
 }
 
@@ -17,8 +18,8 @@ export function DashboardLayout() {
         <strong>{user.name}</strong>
         <span className="muted">{user.email}</span>
         <nav className="workspace-nav" aria-label="Workspace">
-          <NavLink to={'/dashboard/' + user.role}>Overview</NavLink>
-          {links[user.role].map(([label, path]) => <NavLink key={path} to={path}>{label}</NavLink>)}
+          <NavLink to={'/dashboard/' + user.role}><LayoutDashboard aria-hidden="true" />Overview</NavLink>
+          {links[user.role].map(([label, path, Icon]) => <NavLink key={path} to={path}><Icon aria-hidden="true" />{label}</NavLink>)}
         </nav>
       </aside>
       <Outlet />
