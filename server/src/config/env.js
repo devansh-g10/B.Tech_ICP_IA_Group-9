@@ -11,6 +11,7 @@ const schema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
   JWT_SECRET: z.preprocess((value) => value || undefined, z.string().min(32).optional()),
   GEMINI_API_KEY: z.string().optional(),
+  CLOUDINARY_URL: z.preprocess(value => value || undefined, z.url().startsWith('cloudinary://').optional()),
   GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
   MONGODB_URI: z.preprocess(
     (value) => value?.trim() || undefined,
