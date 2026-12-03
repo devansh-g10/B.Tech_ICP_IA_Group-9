@@ -3,9 +3,13 @@ import mongoose from 'mongoose'
 import { ApiError, send } from '../utils/http.js'
 import { requireFounder } from '../middlewares/founder.js'
 import { acceptOffer } from '../services/accept-offer.js'
+import { startupRouter } from './startups.js'
+import { founderSessionRouter } from './founder-session.js'
 
 export function apiRouter(env) {
   const router = Router()
+  router.use('/auth', founderSessionRouter(env))
+  router.use('/startups', startupRouter(env))
 
   router.get('/health', (req, res) => {
     res.set('Cache-Control', 'no-store')
