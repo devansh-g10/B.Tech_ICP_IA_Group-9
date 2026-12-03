@@ -4,13 +4,13 @@ import helmet from 'helmet'
 import { apiRouter } from './routes/api.js'
 import { ApiError } from './utils/http.js'
 
-export function createApp(env) {
+export function createApp(env, overrides) {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', env.TRUST_PROXY_HOPS)
   app.use(helmet())
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }))
-  app.use('/api/v1', apiRouter(env))
+  app.use('/api/v1', apiRouter(env, overrides))
   app.use((req, res, next) => next(new ApiError(404, 'NOT_FOUND', 'API route not found.')))
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error)

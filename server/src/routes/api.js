@@ -4,12 +4,20 @@ import { ApiError, send } from '../utils/http.js'
 import { requireFounder } from '../middlewares/founder.js'
 import { acceptOffer } from '../services/accept-offer.js'
 import { startupRouter } from './startups.js'
-import { founderSessionRouter } from './founder-session.js'
+import cookieParser from 'cookie-parser'
+import { sessionRouter } from './session.js'
+import { arenaRouter } from './arena.js'
 
-export function apiRouter(env) {
+export function apiRouter(env, overrides) {
   const router = Router()
-  router.use('/auth', founderSessionRouter(env))
-  router.use('/startups', startupRouter(env))
+  router.use(cookieParser(env.JWT_SECRET), (req, res, next) => {
+    req.sessionId = req.signedCookies.arena_session
+    next()
+  })
+  router.use('/auth', sessionRouter(env))
+  const legacyStartups = startupRouter(env)
+  router.use('/startups', (req, res, next) => req.get('Authorization') ? legacyStartups(req, res, next) : next())
+  router.use(arenaRouter(env, overrides))
 
   router.get('/health', (req, res) => {
     res.set('Cache-Control', 'no-store')
