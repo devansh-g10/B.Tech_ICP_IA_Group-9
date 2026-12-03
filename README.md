@@ -25,11 +25,19 @@ npm.cmd run build
 npm.cmd test
 ```
 
+## Founder deck review
+
+Configure `MONGODB_URI`, `JWT_SECRET` and `GEMINI_API_KEY` in the server environment. Set `GEMINI_MODEL` to a Gemini model available to your account that supports structured JSON responses. The home page lets a founder register or sign in, upload a text-based PDF (up to 15 MiB), inspect excerpts, edit values and confirm the startup profile. The URL carries the startup ID so the owner can reopen it after signing in. The access token stays in memory.
+
+The original PDF and extracted text are stored in the owner's startup document. Extraction sends the text to Gemini. Suggestions need matching deck excerpts. The server normalizes explicit INR amounts, and missing suggestions remain empty. Scanned decks need a selectable-text version. Confirmation requires the startup name, sector, funding ask and offered equity. Replacing a deck requires a fresh review.
+
+The founder API uses `POST /api/v1/auth/register` or `/login` under the same auth prefix with email and password. With the returned bearer token, create a draft at `POST /api/v1/startups`, upload multipart field `deck` to `POST /api/v1/startups/:id/deck`, and send the edited profile JSON to `POST /api/v1/startups/:id/confirm`. For upload and confirmation, send the latest revision in a quoted `If-Match` header (for example, `"0"`). Retrieve the current revision and review data with `GET /api/v1/startups/:id`.
+
 ## Accept a pitch offer
 
 `POST /api/v1/pitches/:id/offers/:offerId/respond` takes the JSON body `{"action":"ACCEPT"}`. Both IDs are MongoDB ObjectIds. Send a bearer access token signed with HS256 and the configured `JWT_SECRET`. The token must contain the founder's user ID in `sub`, an expiry in `exp`, and the role `FOUNDER`.
 
-The endpoint expects an existing startup, pitch and active offer. Login, pitch creation and offer generation are separate features. The pitch references the startup via `startupId`, and the startup's `ownerId` identifies its founder. Store the optional negotiation deadline in `endsAt` as a BSON date. An offer stores `sharkIds` as panel shark keys, the amount in whole rupees, and joint contributions in `shares: [{ sharkKey, amount }]`.
+The endpoint expects an existing startup, pitch and active offer. Pitch creation and offer generation are separate features. The pitch references the startup via `startupId`, and the startup's `ownerId` identifies its founder. Store the optional negotiation deadline in `endsAt` as a BSON date. An offer stores `sharkIds` as panel shark keys, the amount in whole rupees, and joint contributions in `shares: [{ sharkKey, amount }]`.
 
 Use a MongoDB replica set or sharded cluster for acceptance. The transaction debits the event panel's `budgetLeft` (the pitch panel for eventless practice), marks the selected offer accepted, and saves the outcome on the pitch. A repeat acceptance of the winning offer returns that outcome.
 

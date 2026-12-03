@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { DeckProfile } from './pages/DeckProfile.jsx'
 
 export function App() {
   const [status, setStatus] = useState('Checking the API…')
@@ -20,6 +21,7 @@ export function App() {
   return (
     <main className="mx-auto max-w-xl px-6 py-20">
       <h1 className="text-4xl font-semibold">Shark Tank Arena</h1>
+      <DeckProfile />
       <p className="mt-4 text-amber-200" role="status">{status}</p>
     </main>
   )
