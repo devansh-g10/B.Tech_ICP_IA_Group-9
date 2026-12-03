@@ -47,18 +47,23 @@ export const Event = model('Event', new Schema({
   title: text(120),
   description: nullableText(2000),
   startsAt: { type: Date, default: null },
+  budgetCurrency: nullableText(3),
+  demo: { type: Boolean, default: false },
   panel: { type: [panelSchema], default: [] },
   status: { type: String, enum: ['draft', 'live', 'ended'], default: 'draft', required: true },
 }, { timestamps: true }))
 
 const transcriptSchema = new Schema({
-  speaker: text(80), text: text(10000), at: { type: Date, required: true },
+  speaker: text(80), text: text(10000), details: Schema.Types.Mixed, at: { type: Date, required: true },
 }, { _id: false })
 const offerSchema = new Schema({
   shark: { type: Schema.Types.ObjectId, ref: 'Shark', required: true },
   amount: { ...amount, required: true },
   equity: { type: Number, min: 0, max: 100, required: true },
   terms: { type: Schema.Types.Mixed, default: undefined },
+  calculations: Schema.Types.Mixed,
+  version: { type: Number, default: 0 },
+  expiresAt: Date,
   status: { type: String, enum: ['offered', 'accepted', 'declined', 'withdrawn'], default: 'offered' },
 })
 const evaluationSchema = new Schema({
@@ -70,6 +75,7 @@ const pitchSchema = new Schema({
   founder: ref('User', false),
   startup: ref('Startup'),
   startupName: nullableText(100),
+  offerCurrency: nullableText(3),
   event: ref('Event', false),
   mode: { type: String, enum: ['live', 'practice'], default: 'live' },
   panel: { type: [panelSchema], default: [] },
@@ -82,6 +88,11 @@ const pitchSchema = new Schema({
   evaluations: { type: [evaluationSchema], default: [], select: false },
   aiFeedback: { type: Schema.Types.Mixed, default: null },
   offers: { type: [offerSchema], default: [] },
+  offerActions: { type: [Schema.Types.Mixed], default: [], select: false },
+  pausedAt: Date,
+  pauseReason: String,
+  reactionsMuted: { type: Boolean, default: false },
+  demo: { type: Boolean, default: false },
   negotiationHistory: { type: [transcriptSchema], default: [] },
   finalOutcome: {
     type: new Schema({
@@ -97,7 +108,7 @@ const pitchSchema = new Schema({
   },
   // Retained for consumers of Phase 1 documents. Phase 2 uses phase.
   status: { type: String, enum: ['queued', 'active', 'completed'], default: 'queued' },
-}, { timestamps: true })
+}, { timestamps: true, optimisticConcurrency: true })
 
 pitchSchema.index({ event: 1, scheduledAt: 1 }, {
   unique: true, partialFilterExpression: { event: { $type: 'objectId' }, scheduledAt: { $type: 'date' } },
