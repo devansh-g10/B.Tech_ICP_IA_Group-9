@@ -9,6 +9,7 @@ const schema = z.object({
     return ['http:', 'https:'].includes(url.protocol) && url.origin === value
   }).default('http://localhost:5173'),
   TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
+  JWT_SECRET: z.preprocess((value) => value || undefined, z.string().min(32).optional()),
   MONGODB_URI: z.preprocess(
     (value) => value?.trim() || undefined,
     z.string().regex(/^mongodb(?:\+srv)?:\/\//).optional(),

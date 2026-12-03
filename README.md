@@ -25,6 +25,14 @@ npm.cmd run build
 npm.cmd test
 ```
 
+## Accept a pitch offer
+
+`POST /api/v1/pitches/:id/offers/:offerId/respond` takes the JSON body `{"action":"ACCEPT"}`. Both IDs are MongoDB ObjectIds. Send a bearer access token signed with HS256 and the configured `JWT_SECRET`. The token must contain the founder's user ID in `sub`, an expiry in `exp`, and the role `FOUNDER`.
+
+The endpoint expects an existing startup, pitch and active offer. Login, pitch creation and offer generation are separate features. The pitch references the startup via `startupId`, and the startup's `ownerId` identifies its founder. Store the optional negotiation deadline in `endsAt` as a BSON date. An offer stores `sharkIds` as panel shark keys, the amount in whole rupees, and joint contributions in `shares: [{ sharkKey, amount }]`.
+
+Use a MongoDB replica set or sharded cluster for acceptance. The transaction debits the event panel's `budgetLeft` (the pitch panel for eventless practice), marks the selected offer accepted, and saves the outcome on the pitch. A repeat acceptance of the winning offer returns that outcome.
+
 ## Initial GitHub push
 
 Create an empty GitHub repository. Run these commands from this folder, substituting your repository URL:

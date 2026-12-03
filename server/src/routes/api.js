@@ -1,6 +1,8 @@
-import { Router } from 'express'
+import { Router, json } from 'express'
 import mongoose from 'mongoose'
 import { ApiError, send } from '../utils/http.js'
+import { requireFounder } from '../middlewares/founder.js'
+import { acceptOffer } from '../services/accept-offer.js'
 
 export function apiRouter(env) {
   const router = Router()
@@ -13,6 +15,23 @@ export function apiRouter(env) {
     }
     return send(res, { database: 'connected' })
   })
+
+  router.post('/pitches/:id/offers/:offerId/respond', requireFounder(env.JWT_SECRET), json({ limit: '2kb' }),
+    async (req, res) => {
+      const { id, offerId } = req.params
+      if (!mongoose.isObjectIdOrHexString(id) || !mongoose.isObjectIdOrHexString(offerId) ||
+          req.body?.action !== 'ACCEPT' || Object.keys(req.body).length !== 1) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Provide valid pitch and offer IDs and the ACCEPT action.')
+      }
+      const connection = mongoose.connection
+      if (connection.readyState !== 1) throw new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.')
+      const outcome = await connection.transaction((session) => acceptOffer(connection.db, session, {
+        pitchId: new mongoose.Types.ObjectId(id),
+        offerId: new mongoose.Types.ObjectId(offerId),
+        founderId: req.founderId,
+      }))
+      return send(res, outcome)
+    })
 
   return router
 }
