@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { errorMessage } from '../services/api.js'
 
-export function useAction() {
+export function useAction(formatError = errorMessage) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -11,7 +11,7 @@ export function useAction() {
     try {
       await task()
     } catch (failure) {
-      setError(errorMessage(failure))
+      setError(formatError(failure))
     } finally {
       setBusy(false)
     }

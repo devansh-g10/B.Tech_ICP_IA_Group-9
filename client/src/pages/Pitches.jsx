@@ -116,6 +116,7 @@ export function PitchLobby({ audience = false }) {
         const back = audience ? '/join' : user?.role === 'host' ? '/events/' + pitch.event : '/pitches'
         return <>
           <PageHeading eyebrow={pitch.mode === 'practice' ? 'Practice pitch' : 'Pitch lobby'} title={pitch.startupName || 'Startup pitch'}>
+            <ArenaLink to={(audience ? '/join/pitches/' : '/pitches/') + pitchId + '/stage'} primary>Open live stage</ArenaLink>
             <button className="button secondary" disabled={action.busy} onClick={state.refresh}>Refresh phase</button>
             <ArenaLink to={back}>{audience ? 'Audience lobby' : user?.role === 'host' ? 'Event details' : 'My pitches'}</ArenaLink>
           </PageHeading>

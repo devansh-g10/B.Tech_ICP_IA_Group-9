@@ -11,6 +11,7 @@ import { Landing } from '../pages/Landing.jsx'
 import { StatusPage } from '../pages/StatusPage.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 
+const LiveStage = lazy(() => import('../pages/LiveStage.jsx'))
 const EventDetails = lazy(() => import('../pages/Events.jsx').then((page) => ({ default: page.EventDetails })))
 const EventEditor = lazy(() => import('../pages/Events.jsx').then((page) => ({ default: page.EventEditor })))
 const HostEvents = lazy(() => import('../pages/Events.jsx').then((page) => ({ default: page.HostEvents })))
@@ -40,6 +41,7 @@ export function AppRoutes() {
           <Route path="register" element={<AuthPage key="register" action="register" />} />
           <Route path="join" element={<AudienceJoin />} />
           <Route path="join/pitches/:pitchId" element={<PitchLobby audience />} />
+          <Route path="join/pitches/:pitchId/stage" element={<LiveStage audience />} />
           <Route path="unauthorized" element={<StatusPage title="Access denied" message="Your account role does not have access to this page." />} />
           <Route element={<RequireRole roles={['founder']} />}>
             <Route element={<DashboardLayout />}>
@@ -69,6 +71,7 @@ export function AppRoutes() {
             <Route element={<DashboardLayout />}>
               <Route path="pitches/:pitchId" element={<PitchLobby />} />
             </Route>
+            <Route path="pitches/:pitchId/stage" element={<LiveStage />} />
           </Route>
           <Route element={<RequireRole roles={['admin']} />}>
             <Route element={<DashboardLayout />}>
