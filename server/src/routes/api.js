@@ -1,38 +1,49 @@
-import { Router } from 'express'
-import { arenaRouter } from './arena.js'
+import { Router, json } from 'express'
 import mongoose from 'mongoose'
-import { rateLimit } from 'express-rate-limit'
-import { authControllers } from '../controllers/auth.js'
-import { authenticate, requireRole } from '../middlewares/auth.js'
-import { validate } from '../middlewares/validate.js'
-import { join, login, registration } from '../validators/auth.js'
 import { ApiError, send } from '../utils/http.js'
+import { requireFounder } from '../middlewares/founder.js'
+import { acceptOffer } from '../services/accept-offer.js'
+import { startupRouter } from './startups.js'
+import cookieParser from 'cookie-parser'
+import { sessionRouter } from './session.js'
+import { arenaRouter } from './arena.js'
 
 export function apiRouter(env, overrides) {
   const router = Router()
-  const handlers = authControllers(env)
-  const signedIn = authenticate(env.JWT_SECRET)
-  const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: 'draft-8', legacyHeaders: false,
-    handler: (req, res, next) => next(new ApiError(429, 'RATE_LIMITED', 'Too many attempts. Try again later.')),
-  })
-
-  router.use((req, res, next) => {
-    res.set('Cache-Control', 'no-store')
+  router.use(cookieParser(env.JWT_SECRET), (req, res, next) => {
+    req.sessionId = req.signedCookies.arena_session
     next()
   })
+  router.use('/auth', sessionRouter(env))
+  const legacyStartups = startupRouter(env)
+  router.use('/startups', (req, res, next) => req.get('Authorization') ? legacyStartups(req, res, next) : next())
+  router.use(arenaRouter(env, overrides))
+
   router.get('/health', (req, res) => {
-    if (mongoose.connection.readyState !== 1) throw new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.')
+    res.set('Cache-Control', 'no-store')
+    if (!env.MONGODB_URI) return send(res, { database: 'disabled' })
+    if (mongoose.connection.readyState !== 1) {
+      throw new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.')
+    }
     return send(res, { database: 'connected' })
   })
-  router.post('/auth/register', limiter, validate(registration), handlers.register)
-  router.post('/auth/login', limiter, validate(login), handlers.login)
-  router.post('/auth/logout', handlers.logout)
-  router.get('/auth/me', signedIn, handlers.me)
-  for (const role of ['founder', 'host', 'admin']) {
-    router.get('/auth/dashboard/' + role, signedIn, requireRole(role), (req, res) => send(res, { role }))
-  }
-  router.post('/audience/join', limiter, validate(join), handlers.join)
-  router.use(arenaRouter(env, signedIn, overrides))
+
+  router.post('/pitches/:id/offers/:offerId/respond', requireFounder(env.JWT_SECRET), json({ limit: '2kb' }),
+    async (req, res) => {
+      const { id, offerId } = req.params
+      if (!mongoose.isObjectIdOrHexString(id) || !mongoose.isObjectIdOrHexString(offerId) ||
+          req.body?.action !== 'ACCEPT' || Object.keys(req.body).length !== 1) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Provide valid pitch and offer IDs and the ACCEPT action.')
+      }
+      const connection = mongoose.connection
+      if (connection.readyState !== 1) throw new ApiError(503, 'DATABASE_UNAVAILABLE', 'Database is unavailable.')
+      const outcome = await connection.transaction((session) => acceptOffer(connection.db, session, {
+        pitchId: new mongoose.Types.ObjectId(id),
+        offerId: new mongoose.Types.ObjectId(offerId),
+        founderId: req.founderId,
+      }))
+      return send(res, outcome)
+    })
+
   return router
 }

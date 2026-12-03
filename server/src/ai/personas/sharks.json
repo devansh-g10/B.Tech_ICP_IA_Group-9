@@ -1,0 +1,37 @@
+[
+  {
+    "slug": "meher",
+    "name": "Meher",
+    "specialty": "Unit economics & consumer brands",
+    "thesis": "Backs capital-efficient consumer businesses with repeatable margins and clear distribution.",
+    "defaultBudget": 10000000
+  },
+  {
+    "slug": "tara",
+    "name": "Tara",
+    "specialty": "B2B SaaS & enterprise workflows",
+    "thesis": "Looks for sticky B2B software with strong retention, pricing power, and founder-market fit.",
+    "defaultBudget": 10000000
+  },
+  {
+    "slug": "vikram",
+    "name": "Vikram",
+    "specialty": "Fintech & marketplace scale",
+    "thesis": "Focuses on high-velocity marketplaces and financial infrastructure with disciplined CAC.",
+    "defaultBudget": 10000000
+  },
+  {
+    "slug": "rohan",
+    "name": "Rohan",
+    "specialty": "Deep tech, AI & manufacturing",
+    "thesis": "Invests in defensible IP, applied AI systems, and supply-chain moats.",
+    "defaultBudget": 10000000
+  },
+  {
+    "slug": "kavya",
+    "name": "Kavya",
+    "specialty": "Health, climate & impact ventures",
+    "thesis": "Supports mission-driven founders solving structural gaps with scalable execution.",
+    "defaultBudget": 10000000
+  }
+]

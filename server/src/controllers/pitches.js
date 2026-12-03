@@ -39,7 +39,7 @@ export const pitchControllers = {
       }
     }
     const advance = () => advancePitch(pitch, expectedPhase, phase, panel)
-    const result = expectedPhase === 'QNA' && phase === 'OFFERS'
+    const result = engine && expectedPhase === 'QNA' && phase === 'OFFERS'
       ? await engine.manualQnaTransition(pitch, advance) : await advance()
     return send(res, result)
   },
