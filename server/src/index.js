@@ -1,21 +1,14 @@
 import mongoose from 'mongoose'
-import { createApp } from './app.js'
-import { connectDatabase } from './config/database.js'
 import { readEnv } from './config/env.js'
+import { connectDatabase } from './config/database.js'
+import { createApp } from './app.js'
+import { Event, Pitch, Session, Startup, User } from './models/index.js'
 
 async function start() {
   const env = readEnv()
-  if (env.MONGODB_URI) {
-    try {
-      await connectDatabase(env.MONGODB_URI)
-    } catch {
-      throw new Error('MongoDB connection failed. Check the server configuration.')
-    }
-  }
-
-  const server = createApp(env).listen(env.PORT, () => {
-    console.log('Arena API listening on port ' + env.PORT)
-  })
+  await connectDatabase(env.MONGODB_URI)
+  await Promise.all([User.init(), Session.init(), Startup.init(), Event.init(), Pitch.init()])
+  const server = createApp(env).listen(env.PORT, () => console.log('Arena API listening on port ' + env.PORT))
   server.on('error', async (error) => {
     console.error('API listener failed:', error.code)
     await mongoose.disconnect()
