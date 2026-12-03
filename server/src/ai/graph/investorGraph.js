@@ -4,7 +4,7 @@ import { validTerms, validateProposals } from '../agents/offers.js'
 import { qnaFinished, questionIsNew, questionIsRelevant, selectInvestor } from './turns.js'
 
 const fields = [
-  'pitchId', 'eventId', 'mode', 'founderPitch', 'questionLimit', 'startup', 'panel', 'deadlineAt',
+  'pitchId', 'eventId', 'mode', 'difficulty', 'founderPitch', 'questionLimit', 'startup', 'panel', 'deadlineAt',
   'turns', 'evaluations', 'pending', 'selected', 'submission', 'reaction', 'finish',
   'decisions', 'proposals', 'feedback', 'negotiationRequest', 'negotiationResult',
 ]

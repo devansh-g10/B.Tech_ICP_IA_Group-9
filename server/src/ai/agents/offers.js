@@ -1,3 +1,15 @@
+import { offer as offerSchema } from '../schemas/investor.js'
+
+export function validTerms(terms) {
+  const parsed = offerSchema.safeParse(terms)
+  if (!parsed.success) return false
+  const data = parsed.data
+  if (data.instrument === 'EQUITY' && data.equity <= 0) return false
+  if (data.instrument === 'DEBT' && data.termMonths <= 0) return false
+  if (data.instrument === 'ROYALTY' && (data.royaltyRate <= 0 || data.royaltyCap <= 0)) return false
+  return true
+}
+
 export function offerFitsPanel(offer, panel = []) {
   if (!offer || !Number.isFinite(offer.amount) || offer.amount <= 0) return false
   if (!Number.isFinite(offer.equity) || offer.equity < 0 || offer.equity > 100) return false
@@ -9,11 +21,12 @@ export function offerFitsPanel(offer, panel = []) {
     let total = 0
     for (const partner of partners) {
       const id = String(partner?.sharkId ?? '')
-      if (!id || seen.has(id) || !Number.isFinite(partner?.amount) || partner.amount <= 0) return false
+      const contribution = Number(partner?.contribution ?? partner?.amount)
+      if (!id || seen.has(id) || !Number.isFinite(contribution) || contribution <= 0) return false
       const available = budgets.get(id)
-      if (!Number.isFinite(available) || available < partner.amount) return false
+      if (!Number.isFinite(available) || available < contribution) return false
       seen.add(id)
-      total += partner.amount
+      total += contribution
     }
     return total === offer.amount
   }
@@ -23,19 +36,24 @@ export function offerFitsPanel(offer, panel = []) {
 }
 
 export function validateProposals(decisions = [], panel = []) {
-  if (!Array.isArray(decisions)) return []
+  const entries = Array.isArray(decisions)
+    ? decisions
+    : Object.entries(decisions ?? {}).map(([sharkId, value]) => ({ sharkId, ...value }))
   const normalizedPanel = panel.map((entry) => ({
     shark: String(entry.shark ?? entry.sharkId ?? ''),
     remainingBudget: entry.remainingBudget,
   }))
   const offers = []
-  for (const decision of decisions) {
-    if (!decision || decision.decision === 'OUT') continue
+  for (const decision of entries) {
+    if (!decision || decision.decision === 'OUT' || decision.action === 'OUT') continue
+    const terms = decision.offer ?? decision.terms
+    const amount = Number(terms?.amount ?? decision.amount)
+    const equity = Number(terms?.equity ?? decision.equity ?? decision.equityPct)
     const candidate = {
       shark: decision.shark ?? decision.sharkId,
-      amount: Number(decision.amount),
-      equity: Number(decision.equity ?? decision.equityPct),
-      terms: decision.terms,
+      amount,
+      equity,
+      terms,
       status: 'offered',
     }
     if (offerFitsPanel(candidate, normalizedPanel)) offers.push(candidate)
