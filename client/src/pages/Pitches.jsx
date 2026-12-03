@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ActionError, ArenaLink, formatDate, PageHeading, Resource, StatusTag } from '../components/ArenaUI.jsx'
 import { initialPanel, panelPayload, SharkPanelForm } from '../components/SharkPanelForm.jsx'
@@ -44,6 +44,8 @@ export function FounderPitches() {
 }
 
 function PracticeForm({ sharks, startups }) {
+  const [params] = useSearchParams()
+  const selected = startups.find(item => item.id === params.get('startup'))
   const [panel, setPanel] = useState(() => initialPanel(sharks))
   const action = useAction()
   const navigate = useNavigate()
@@ -58,7 +60,7 @@ function PracticeForm({ sharks, startups }) {
       })
     }}>
       <p className="muted">Practice uses its own simulated shark budgets. Only you can open this lobby.</p>
-      <label>Confirmed startup<select name="startup" required disabled={action.busy}>
+      <label>Confirmed startup<select name="startup" defaultValue={selected?.id ?? ''} required disabled={action.busy}>
         <option value="">Select a startup</option>{startups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
       <SharkPanelForm sharks={sharks} panel={panel} onChange={setPanel} disabled={action.busy} />
@@ -121,6 +123,7 @@ export function PitchLobby({ audience = false }) {
             <ArenaLink to={back}>{audience ? 'Audience lobby' : user?.role === 'host' ? 'Event details' : 'My pitches'}</ArenaLink>
           </PageHeading>
           <div className="arena-message pitch-phase">
+            <h2>Current phase</h2>
             <StatusTag positive={pitch.phase === 'PITCH'}>{labels[pitch.phase]}</StatusTag>
             {pitch.scheduledAt && <p>Scheduled {formatDate(pitch.scheduledAt)}</p>}
             {pitch.deadlineAt && <p>Phase deadline {formatDate(pitch.deadlineAt)}</p>}
