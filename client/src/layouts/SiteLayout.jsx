@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { Ticket, LayoutDashboard, LogIn, LogOut } from 'lucide-react'
 import { Brand } from '../components/Brand.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { errorMessage } from '../services/api.js'
@@ -29,14 +30,14 @@ export function SiteLayout() {
         <div className="shell nav">
           <Brand />
           <nav aria-label="Main navigation">
-            <Link className="nav-link" to="/join">Join event</Link>
+            <Link className="nav-link" to="/join"><Ticket aria-hidden="true" />Join event</Link>
             {user ? (
               <>
-                <Link className="nav-link" to={'/dashboard/' + user.role}>Dashboard</Link>
-                <button className="button secondary small" onClick={logout} disabled={signingOut}>Sign out</button>
+                <Link className="nav-link" to={'/dashboard/' + user.role}><LayoutDashboard aria-hidden="true" />Dashboard</Link>
+                <button className="button secondary small" onClick={logout} disabled={signingOut}><LogOut aria-hidden="true" />Sign out</button>
               </>
             ) : (
-              <Link className="button secondary small" to="/login">Sign in</Link>
+              <Link className="button secondary small" to="/login"><LogIn aria-hidden="true" />Sign in</Link>
             )}
           </nav>
         </div>
