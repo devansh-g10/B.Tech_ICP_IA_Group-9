@@ -14,6 +14,9 @@ export function createApp(env) {
   app.use((req, res, next) => next(new ApiError(404, 'NOT_FOUND', 'API route not found.')))
   app.use((error, req, res, next) => {
     if (res.headersSent) return next(error)
+    if (error.type === 'entity.parse.failed' || error.type === 'entity.too.large') {
+      error = new ApiError(error.status, 'VALIDATION_ERROR', 'Invalid JSON body or request size.')
+    }
     const known = error instanceof ApiError
     return res.status(known ? error.status : 500).json({
       success: false,
