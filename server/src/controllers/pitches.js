@@ -22,10 +22,14 @@ export const pitchControllers = {
     return send(res, pitch, 201)
   },
   detail: async (req, res) => send(res, await findPitch(req.user, req.params.pitchId)),
-  transition: async (req, res, engine) => {
-    const { expectedPhase, phase } = req.validated
-    const pitch = await findPitch(req.user, req.params.pitchId)
-    if (pitch.mode === 'live' && req.user.role !== 'host') {
+  transition: async (req, res, engine) => send(res, await transitionPitch(req.user, req.params.pitchId, req.validated, engine)),
+}
+
+export async function transitionPitch(user, pitchId, { expectedPhase, phase }, engine) {
+    const pitch = await findPitch(user, pitchId)
+    if (phase === 'DEAL') throw new ApiError(409, 'SETTLEMENT_REQUIRED', 'Accept the offer through the negotiation service.')
+    if (pitch.pausedAt) throw new ApiError(409, 'STAGE_PAUSED', 'Resume the stage before moving phases.')
+    if (pitch.mode === 'live' && user.role !== 'host') {
       throw new ApiError(403, 'HOST_REQUIRED', 'Only the host can advance a live pitch.')
     }
     let panel
@@ -39,9 +43,8 @@ export const pitchControllers = {
       }
     }
     const advance = () => advancePitch(pitch, expectedPhase, phase, panel)
-    const result = engine && expectedPhase === 'QNA' && phase === 'OFFERS'
+    const result = expectedPhase === 'QNA' && phase === 'OFFERS'
       ? await engine.manualQnaTransition(pitch, advance) : await advance()
-    return send(res, result)
-  },
+    return result
 }
 
